@@ -1,13 +1,14 @@
+
 pipeline {
     agent any
 
     environment {
-    IMAGE_NAME = 'roothunter117/jenkins-hello-web'
+        IMAGE_NAME = 'roothunter117/jenkins-hello-web'
 
-    DOCKER = 'C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+        DOCKER = 'C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
 
-    DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
-}
+        DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
+    }
 
     stages {
 
@@ -20,7 +21,10 @@ pipeline {
 
         stage('Check Docker') {
             steps {
-                bat '"%DOCKER%" --version'
+                bat '''
+                "%DOCKER%" --version
+                "%DOCKER%" info
+                '''
             }
         }
 
@@ -35,17 +39,26 @@ pipeline {
 
         stage('Push to Docker Hub') {
             steps {
-                withCredentials([usernamePassword(
-                    credentialsId: 'dockerhub-creds',
-                    usernameVariable: 'DOCKER_USER',
-                    passwordVariable: 'DOCKER_TOKEN'
-                )]) {
+                withCredentials([
+                    usernamePassword(
+                        credentialsId: 'dockerhub-creds',
+                        usernameVariable: 'DOCKER_USER',
+                        passwordVariable: 'DOCKER_TOKEN'
+                    )
+                ]) {
                     bat '''
                     @echo off
-                    powershell -NoProfile -NonInteractive -Command "$env:DOCKER_TOKEN | & 'C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe' login -u $env:DOCKER_USER --password-stdin"
+                    powershell -NoProfile -NonInteractive -Command "$env:DOCKER_TOKEN | & $env:DOCKER -u $env:DOCKER_USER --password-stdin login"
+
+                    if errorlevel 1 exit /b 1
 
                     "%DOCKER%" push %IMAGE_NAME%:%BUILD_NUMBER%
+
+                    if errorlevel 1 exit /b 1
+
                     "%DOCKER%" push %IMAGE_NAME%:latest
+
+                    if errorlevel 1 exit /b 1
 
                     "%DOCKER%" logout
                     '''
@@ -55,6 +68,12 @@ pipeline {
     }
 
     post {
+        always {
+            bat '''
+            "%DOCKER%" logout
+            '''
+        }
+
         success {
             echo 'Docker Image successfully pushed to Docker Hub!'
         }
