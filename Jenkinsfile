@@ -2,9 +2,12 @@ pipeline {
     agent any
 
     environment {
-        IMAGE_NAME = 'roothunter117/jenkins-hello-web'
-        DOCKER = 'C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
-    }
+    IMAGE_NAME = 'roothunter117/jenkins-hello-web'
+
+    DOCKER = 'C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+
+    DOCKER_HOST = 'npipe:////./pipe/dockerDesktopLinuxEngine'
+}
 
     stages {
 
