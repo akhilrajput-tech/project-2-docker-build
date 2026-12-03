@@ -2,38 +2,46 @@ pipeline {
     agent any
 
     stages {
+
         stage('Checkout') {
             steps {
                 checkout scm
+                echo 'GitHub code downloaded successfully'
             }
         }
 
         stage('Check Docker') {
             steps {
-                bat 'docker --version'
+                bat '''
+                "C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" --version
+                '''
             }
         }
 
         stage('Build Image') {
             steps {
-                bat 'docker build -t hello-web:%BUILD_NUMBER% .'
+                bat '''
+                "C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" build -t project2-web:v1 .
+                '''
             }
         }
 
         stage('List Image') {
             steps {
-                bat 'docker images hello-web'
+                bat '''
+                "C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" images
+                '''
             }
         }
     }
 
     post {
         success {
-            echo 'Docker image built successfully!'
+            echo 'Project 2 Pipeline Completed Successfully!'
         }
 
         failure {
-            echo 'Pipeline failed. Check the stage logs.'
+            echo 'Pipeline failed. Check console output.'
         }
     }
 }
