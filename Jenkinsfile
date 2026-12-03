@@ -1,47 +1,63 @@
 pipeline {
     agent any
 
+    environment {
+        IMAGE_NAME = 'roothunter117/jenkins-hello-web'
+        DOCKER = 'C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe'
+    }
+
     stages {
 
         stage('Checkout') {
             steps {
                 checkout scm
-                echo 'GitHub code downloaded successfully'
+                echo 'GitHub checkout successful'
             }
         }
 
         stage('Check Docker') {
             steps {
-                bat '''
-                "C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" --version
-                '''
+                bat '"%DOCKER%" --version'
             }
         }
 
         stage('Build Image') {
             steps {
                 bat '''
-                "C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" build -t project2-web:v1 .
+                "%DOCKER%" build -t %IMAGE_NAME%:%BUILD_NUMBER% .
+                "%DOCKER%" tag %IMAGE_NAME%:%BUILD_NUMBER% %IMAGE_NAME%:latest
                 '''
             }
         }
 
-        stage('List Image') {
+        stage('Push to Docker Hub') {
             steps {
-                bat '''
-                "C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe" images
-                '''
+                withCredentials([usernamePassword(
+                    credentialsId: 'dockerhub-creds',
+                    usernameVariable: 'DOCKER_USER',
+                    passwordVariable: 'DOCKER_TOKEN'
+                )]) {
+                    bat '''
+                    @echo off
+                    powershell -NoProfile -NonInteractive -Command "$env:DOCKER_TOKEN | & 'C:\\Users\\ethic\\AppData\\Local\\Programs\\DockerDesktop\\resources\\bin\\docker.exe' login -u $env:DOCKER_USER --password-stdin"
+
+                    "%DOCKER%" push %IMAGE_NAME%:%BUILD_NUMBER%
+                    "%DOCKER%" push %IMAGE_NAME%:latest
+
+                    "%DOCKER%" logout
+                    '''
+                }
             }
         }
     }
 
     post {
         success {
-            echo 'Project 2 Pipeline Completed Successfully!'
+            echo 'Docker Image successfully pushed to Docker Hub!'
         }
 
         failure {
-            echo 'Pipeline failed. Check console output.'
+            echo 'Pipeline failed. Check Console Output.'
         }
     }
 }
