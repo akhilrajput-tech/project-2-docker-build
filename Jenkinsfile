@@ -46,26 +46,25 @@ pipeline {
                 ]) {
                     bat '''
                         @echo off
-
                         echo Logging in to Docker Hub...
 
-                        powershell -NoProfile -NonInteractive -Command "$env:DOCKER_TOKEN | & $env:DOCKER login -u $env:DOCKER_USER --password-stdin"
+                        powershell -NoProfile -NonInteractive -Command "$docker = $env:DOCKER; $env:DOCKER_TOKEN | & $docker login --username $env:DOCKER_USER --password-stdin"
 
                         if errorlevel 1 exit /b 1
 
-                        echo Pushing Docker image...
+                        echo Pushing version image...
 
                         "%DOCKER%" push %IMAGE_NAME%:%BUILD_NUMBER%
 
                         if errorlevel 1 exit /b 1
+
+                        echo Pushing latest image...
 
                         "%DOCKER%" push %IMAGE_NAME%:latest
 
                         if errorlevel 1 exit /b 1
 
                         echo Docker Hub Push Successful!
-
-                        "%DOCKER%" logout
                     '''
                 }
             }
@@ -78,13 +77,13 @@ pipeline {
         }
 
         failure {
-            bat '''
-                "%DOCKER%" logout
-            '''
             echo 'Pipeline failed. Check Console Output.'
         }
 
         always {
+            bat '''
+                "%DOCKER%" logout
+            '''
             echo 'Jenkins Pipeline execution finished.'
         }
     }
